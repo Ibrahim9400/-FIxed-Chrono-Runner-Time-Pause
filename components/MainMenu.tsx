@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { PlayerStats, GameMode } from '../types';
 import { LEVELS } from '../constants';
@@ -60,26 +59,9 @@ const MainMenu: React.FC<MainMenuProps> = ({ stats, onStart, onOpenShop }) => {
       </div>
 
       <div className="mt-8 flex flex-col items-center gap-2">
-        <div className="flex items-center gap-3">
-          <span className="text-white/40 font-orbitron text-[10px] uppercase">Record:</span>
+        <div className="flex items-center gap-3 bg-white/5 border border-white/10 px-4 py-2 rounded-full">
+          <span className="text-white/40 font-orbitron text-[10px] uppercase tracking-widest">Record:</span>
           <span className="text-cyan-400 font-orbitron font-bold text-lg">{stats.highScore}m</span>
-        </div>
-      </div>
-
-      <div className="mt-8 p-4 bg-white/5 rounded-2xl border border-white/10 text-center max-w-xs w-full">
-        <h3 className="text-white/60 font-orbitron text-[9px] uppercase mb-3 tracking-widest font-bold font-orbitron">Controls</h3>
-        <div className="grid grid-cols-2 gap-4">
-           <div className="flex flex-col items-center">
-             <span className="text-cyan-400 font-orbitron font-bold text-xs font-orbitron">SPACE</span>
-             <span className="text-white/40 text-[8px] uppercase font-orbitron">Jump</span>
-           </div>
-           <div className="flex flex-col items-center">
-             <span className="text-pink-500 font-orbitron font-bold text-xs font-orbitron">SHIFT</span>
-             <span className="text-white/40 text-[8px] uppercase font-orbitron">Time Freeze</span>
-           </div>
-           <div className="col-span-2 mt-2 pt-2 border-t border-white/5">
-             <span className="text-white/40 text-[8px] uppercase font-orbitron">Mobile: Left Freeze / Right Jump</span>
-           </div>
         </div>
       </div>
     </div>

@@ -1,4 +1,3 @@
-
 export enum GameState {
   MENU = 'MENU',
   PLAYING = 'PLAYING',
@@ -35,6 +34,8 @@ export interface Booster {
   description: string;
   price: number;
   type: 'shield' | 'energy' | 'magnet';
+  icon?: string;
+  color?: string;
 }
 
 export interface ObstacleType {

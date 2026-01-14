@@ -1,4 +1,3 @@
-
 import { Skin, Booster } from './types';
 
 export const ASSETS = {
@@ -14,7 +13,7 @@ export const PHYSICS = {
   MAX_PAUSE_ENERGY: 100,
   PAUSE_DRAIN_RATE: 0.7,
   PAUSE_REGEN_RATE: 0.15,
-  OBSTACLE_MIN_GAP: 50 // Keep as requested: 50m requirement
+  OBSTACLE_MIN_GAP: 50
 };
 
 export const LEVELS = [
@@ -33,7 +32,7 @@ export const SKINS: Skin[] = [
 ];
 
 export const BOOSTERS: Booster[] = [
-  { id: 'shield', name: 'Nano Shield', description: 'Survive one hit', price: 150, type: 'shield' },
-  { id: 'energy', name: 'Core Overclock', description: 'Faster pause regen', price: 100, type: 'energy' },
-  { id: 'magnet', name: 'Coin Magnet', description: 'Attract nearby coins', price: 200, type: 'magnet' }
+  { id: 'shield', name: 'Nano Shield', description: 'Survive one hit', price: 105, type: 'shield', icon: '🛡️', color: '#00ffff' },
+  { id: 'energy', name: 'Core Refill', description: 'Refill 50% Time Energy', price: 70, type: 'energy', icon: '⚡', color: '#ff00ff' },
+  { id: 'magnet', name: 'Coin Magnet', description: 'Attract nearby coins', price: 140, type: 'magnet', icon: '🧲', color: '#ffd700' }
 ];
