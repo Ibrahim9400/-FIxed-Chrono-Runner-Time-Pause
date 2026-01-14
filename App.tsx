@@ -6,7 +6,7 @@ import MainMenu from './components/MainMenu';
 import GameOverScreen from './components/GameOverScreen';
 import Shop from './components/Shop';
 
-const STORAGE_KEY = 'CHRONO_RUNNER_STATS_V3';
+const STORAGE_KEY = 'CHRONO_RUNNER_STATS_V4';
 
 const App: React.FC = () => {
   const [gameState, setGameState] = useState<GameState>(GameState.MENU);
@@ -20,12 +20,13 @@ const App: React.FC = () => {
       coins: 0,
       unlockedSkins: ['default'],
       activeSkin: 'default',
-      ownedBoosters: { shield: 0, energy: 0 }
+      ownedBoosters: { shield: 0, energy: 0, magnet: 0 }
     };
     try {
       if (saved) {
         const parsed = JSON.parse(saved);
-        return { ...defaultStats, ...parsed };
+        const mergedBoosters = { ...defaultStats.ownedBoosters, ...parsed.ownedBoosters };
+        return { ...defaultStats, ...parsed, ownedBoosters: mergedBoosters };
       }
     } catch (e) {
       console.error("Failed to parse saved stats", e);
@@ -57,13 +58,21 @@ const App: React.FC = () => {
   }, []);
 
   const handleWin = useCallback((distance: number, coinsEarned: number) => {
-    lastGameResult.current = { distance, coins: coinsEarned };
+    // Award generous bonus coins on level completion
+    const bonusCoins = 150 + (selectedLevel * 50);
+    const totalCoinsGained = coinsEarned + bonusCoins;
+    
+    lastGameResult.current = { distance, coins: totalCoinsGained };
+    
     setStats(prev => ({
       ...prev,
       highScore: Math.max(prev.highScore, distance),
-      coins: prev.coins + coinsEarned,
+      coins: prev.coins + totalCoinsGained,
       currentLevel: Math.max(prev.currentLevel, selectedLevel + 1)
     }));
+    
+    // Prepare next level
+    setSelectedLevel(prev => prev + 1);
     setGameState(GameState.WON);
   }, [selectedLevel]);
 

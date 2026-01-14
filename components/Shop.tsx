@@ -19,7 +19,7 @@ const Shop: React.FC<ShopProps> = ({ stats, onClose, onPurchaseSkin, onPurchaseB
       <div className="max-w-2xl w-full flex flex-col h-full">
         <div className="flex justify-between items-center mb-6 mt-10">
           <div>
-            <h2 className="text-4xl font-black font-orbitron text-white italic tracking-tighter uppercase">Neon Shop</h2>
+            <h2 className="text-4xl font-black font-orbitron text-white italic tracking-tighter uppercase">Shop</h2>
             <div className="text-yellow-400 font-orbitron text-lg flex items-center gap-2 mt-1">
               <span className="w-4 h-4 bg-yellow-400 rounded-full" /> {stats.coins} Coins
             </div>

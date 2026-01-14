@@ -14,7 +14,7 @@ export const PHYSICS = {
   MAX_PAUSE_ENERGY: 100,
   PAUSE_DRAIN_RATE: 0.7,
   PAUSE_REGEN_RATE: 0.15,
-  OBSTACLE_MIN_GAP: 135 // Reduced from 170 for significantly more challenge
+  OBSTACLE_MIN_GAP: 50 // Keep as requested: 50m requirement
 };
 
 export const LEVELS = [
@@ -34,5 +34,6 @@ export const SKINS: Skin[] = [
 
 export const BOOSTERS: Booster[] = [
   { id: 'shield', name: 'Nano Shield', description: 'Survive one hit', price: 150, type: 'shield' },
-  { id: 'energy', name: 'Core Overclock', description: 'Faster pause regen', price: 100, type: 'energy' }
+  { id: 'energy', name: 'Core Overclock', description: 'Faster pause regen', price: 100, type: 'energy' },
+  { id: 'magnet', name: 'Coin Magnet', description: 'Attract nearby coins', price: 200, type: 'magnet' }
 ];

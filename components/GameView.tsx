@@ -24,6 +24,7 @@ const GameView: React.FC<GameViewProps> = ({ stats, mode, startLevel, onGameOver
   const [pauseEnergy, setPauseEnergy] = useState(PHYSICS.MAX_PAUSE_ENERGY);
   const [level, setLevel] = useState(startLevel);
   const [hasShield, setHasShield] = useState(false);
+  const [magnetActive, setMagnetActive] = useState(false);
 
   const activeSkin = SKINS.find(s => s.id === stats.activeSkin) || SKINS[0];
 
@@ -43,7 +44,7 @@ const GameView: React.FC<GameViewProps> = ({ stats, mode, startLevel, onGameOver
   const frameRef = useRef(0);
   const distanceRef = useRef(0);
   const coinsCountRef = useRef(0);
-  const lastSpawnXRef = useRef(0);
+  const lastSpawnDistRef = useRef(0);
   const pauseEnergyRef = useRef(PHYSICS.MAX_PAUSE_ENERGY);
 
   const assetsRef = useRef({
@@ -59,8 +60,7 @@ const GameView: React.FC<GameViewProps> = ({ stats, mode, startLevel, onGameOver
   }, []);
 
   const spawnObstacle = useCallback((canvasWidth: number, canvasHeight: number) => {
-    // PHYSICS.OBSTACLE_MIN_GAP is used here to make it more challenging
-    if (canvasWidth + distanceRef.current < lastSpawnXRef.current + PHYSICS.OBSTACLE_MIN_GAP) return;
+    if (distanceRef.current < lastSpawnDistRef.current + PHYSICS.OBSTACLE_MIN_GAP) return;
 
     const types: ObstacleType['type'][] = ['static', 'vertical', 'horizontal', 'circular'];
     const type = types[Math.floor(Math.random() * types.length)];
@@ -91,14 +91,19 @@ const GameView: React.FC<GameViewProps> = ({ stats, mode, startLevel, onGameOver
     }
 
     obstaclesRef.current.push(newObs);
-    lastSpawnXRef.current = x + distanceRef.current;
+    lastSpawnDistRef.current = distanceRef.current;
 
-    if (Math.random() > 0.4) {
-      coinsRef.current.push({
-        x: x + 15,
-        y: newObs.y - 80 - Math.random() * 40,
-        collected: false
-      });
+    const coinSpawnType = Math.random();
+    if (coinSpawnType > 0.4) {
+      coinsRef.current.push({ x: x + 10, y: newObs.y - 70, collected: false });
+      coinsRef.current.push({ x: x + 40, y: newObs.y - 110, collected: false });
+      coinsRef.current.push({ x: x + 70, y: newObs.y - 150, collected: false });
+    } else if (coinSpawnType > 0.1) {
+      const bx = x + 30;
+      const by = groundY - 120;
+      coinsRef.current.push({ x: bx, y: by, collected: false });
+      coinsRef.current.push({ x: bx + 30, y: by, collected: false });
+      coinsRef.current.push({ x: bx + 15, y: by - 25, collected: false });
     }
   }, []);
 
@@ -110,7 +115,6 @@ const GameView: React.FC<GameViewProps> = ({ stats, mode, startLevel, onGameOver
     const currentLevelConfig = LEVELS[Math.min(level - 1, LEVELS.length - 1)];
     const runSpeed = mode === GameMode.LEVELS ? currentLevelConfig.speed : PHYSICS.BASE_RUN_SPEED + (distanceRef.current / 800);
 
-    // FIXED: Pause Energy Bar Drain properly
     if (isWorldPaused) {
       pauseEnergyRef.current -= PHYSICS.PAUSE_DRAIN_RATE;
       if (pauseEnergyRef.current <= 0) {
@@ -118,8 +122,7 @@ const GameView: React.FC<GameViewProps> = ({ stats, mode, startLevel, onGameOver
         setIsWorldPaused(false);
       }
     } else {
-      // Regains energy when unpaused
-      const regenRate = stats.ownedBoosters['energy'] > 0 ? PHYSICS.PAUSE_REGEN_RATE * 2 : PHYSICS.PAUSE_REGEN_RATE;
+      const regenRate = stats.ownedBoosters['energy'] > 0 ? PHYSICS.PAUSE_REGEN_RATE * 2.5 : PHYSICS.PAUSE_REGEN_RATE;
       if (pauseEnergyRef.current < PHYSICS.MAX_PAUSE_ENERGY) {
         pauseEnergyRef.current += regenRate;
       }
@@ -147,6 +150,20 @@ const GameView: React.FC<GameViewProps> = ({ stats, mode, startLevel, onGameOver
 
     coinsRef.current.forEach(coin => {
       coin.x -= runSpeed;
+
+      if (magnetActive) {
+        const dx = (playerRef.current.x + playerRef.current.width / 2) - (coin.x + 10);
+        const dy = (playerRef.current.y + playerRef.current.height / 2) - (coin.y + 10);
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        
+        if (dist < 500) {
+          const force = (500 - dist) / 500;
+          const strength = 12 * force;
+          coin.x += (dx / dist) * strength;
+          coin.y += (dy / dist) * strength;
+        }
+      }
+      
       if (!coin.collected) {
         const p = playerRef.current;
         if (p.x < coin.x + 20 && p.x + p.width > coin.x && p.y < coin.y + 20 && p.y + p.height > coin.y) {
@@ -182,7 +199,6 @@ const GameView: React.FC<GameViewProps> = ({ stats, mode, startLevel, onGameOver
       if (p.x < hitX + obs.width && p.x + p.width > hitX && p.y < hitY + obs.height && p.y + p.height > hitY) {
         if (hasShield) {
           setHasShield(false);
-          // Temporary "invincible" logic - remove the offending obstacle
           obstaclesRef.current = obstaclesRef.current.filter(o => o !== obs);
         } else {
           onGameOver(Math.floor(distanceRef.current), coinsCountRef.current);
@@ -199,7 +215,7 @@ const GameView: React.FC<GameViewProps> = ({ stats, mode, startLevel, onGameOver
 
     draw();
     requestRef.current = requestAnimationFrame(update);
-  }, [isWorldPaused, level, mode, onGameOver, onWin, spawnObstacle, hasShield, stats.ownedBoosters]);
+  }, [isWorldPaused, level, mode, onGameOver, onWin, spawnObstacle, hasShield, magnetActive, stats.ownedBoosters]);
 
   const draw = () => {
     const canvas = canvasRef.current;
@@ -226,8 +242,8 @@ const GameView: React.FC<GameViewProps> = ({ stats, mode, startLevel, onGameOver
     ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(canvas.width, groundY); ctx.stroke();
 
     const p = playerRef.current;
-    ctx.shadowBlur = hasShield ? 30 : 15; 
-    ctx.shadowColor = hasShield ? '#fff' : p.glow;
+    ctx.shadowBlur = hasShield || magnetActive ? 30 : 15; 
+    ctx.shadowColor = hasShield ? '#fff' : magnetActive ? '#ffd700' : p.glow;
     ctx.fillStyle = p.color;
     ctx.fillRect(p.x, p.y, p.width, p.height);
     
@@ -235,6 +251,13 @@ const GameView: React.FC<GameViewProps> = ({ stats, mode, startLevel, onGameOver
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 2;
       ctx.strokeRect(p.x - 4, p.y - 4, p.width + 8, p.height + 8);
+    }
+    if (magnetActive) {
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(p.x + p.width/2, p.y + p.height/2, 45, 0, Math.PI * 2);
+      ctx.stroke();
     }
     ctx.shadowBlur = 0;
 
@@ -258,9 +281,6 @@ const GameView: React.FC<GameViewProps> = ({ stats, mode, startLevel, onGameOver
         ctx.fillStyle = '#ff0055'; ctx.fillRect(dx, dy, obs.width, obs.height);
       }
     });
-
-    // Verification shape
-    ctx.fillStyle = '#00ff00'; ctx.fillRect(canvas.width / 2 - 5, 20, 10, 10);
   };
 
   const jump = useCallback(() => {
@@ -277,15 +297,23 @@ const GameView: React.FC<GameViewProps> = ({ stats, mode, startLevel, onGameOver
     }
   };
 
+  const handleUseMagnet = () => {
+    if (!magnetActive && useBooster('magnet')) {
+      setMagnetActive(true);
+      setTimeout(() => setMagnetActive(false), 12000); 
+    }
+  };
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space') jump();
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') togglePause();
       if (e.code === 'KeyB') handleUseShield();
+      if (e.code === 'KeyM') handleUseMagnet();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [jump, togglePause, hasShield]);
+  }, [jump, togglePause, hasShield, magnetActive]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -307,14 +335,23 @@ const GameView: React.FC<GameViewProps> = ({ stats, mode, startLevel, onGameOver
   const target = mode === GameMode.LEVELS ? LEVELS[Math.min(level - 1, LEVELS.length - 1)].target : null;
 
   return (
-    <div className="relative w-full h-full touch-none" 
+    <div className="relative w-full h-full touch-none select-none overflow-hidden" 
          onTouchStart={(e) => {
-           const tx = e.touches[0].clientX;
-           if (tx < window.innerWidth / 2) togglePause();
-           else jump();
+           if ((e.target as HTMLElement).closest('button')) return;
+           
+           e.preventDefault();
+           const touch = e.touches[0];
+           const width = window.innerWidth;
+           
+           if (touch.clientX < width / 2) {
+             togglePause();
+           } else {
+             jump();
+           }
          }}>
       <canvas ref={canvasRef} className="absolute inset-0" />
       
+      {/* Top Overlay Stats */}
       <div className="absolute top-0 left-0 w-full p-6 flex justify-between items-start pointer-events-none">
         <div className="flex flex-col gap-1">
           <div className="text-white font-orbitron text-xl uppercase tracking-widest neon-text-blue">
@@ -332,27 +369,53 @@ const GameView: React.FC<GameViewProps> = ({ stats, mode, startLevel, onGameOver
              <span className="w-4 h-4 bg-yellow-400 rounded-full" /> {coinsEarned}
           </div>
           
-          {stats.ownedBoosters['shield'] > 0 && (
-            <button 
-              onClick={handleUseShield} 
-              className="mt-4 pointer-events-auto bg-white/10 border border-white/20 px-3 py-1 rounded text-[10px] text-white font-orbitron hover:bg-white/20 uppercase"
-            >
-              Activate Shield (B) - {stats.ownedBoosters['shield']} left
-            </button>
-          )}
+          <div className="flex flex-col gap-2 mt-4 pointer-events-auto">
+            {stats.ownedBoosters['shield'] > 0 && (
+              <button 
+                onClick={handleUseShield} 
+                className="bg-white/10 border border-white/20 px-3 py-1 rounded text-[10px] text-white font-orbitron hover:bg-white/20 uppercase"
+              >
+                Shield (B) - {stats.ownedBoosters['shield']}
+              </button>
+            )}
+            {stats.ownedBoosters['magnet'] > 0 && (
+              <button 
+                onClick={handleUseMagnet} 
+                className="bg-yellow-500/10 border border-yellow-500/20 px-3 py-1 rounded text-[10px] text-yellow-400 font-orbitron hover:bg-yellow-500/20 uppercase"
+              >
+                Magnet (M) - {stats.ownedBoosters['magnet']}
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-col items-end gap-2 pointer-events-auto">
-          <button onClick={togglePause} className="bg-black/50 border border-white/20 p-4 rounded-xl text-white font-orbitron text-xs hover:bg-white/10 active:scale-95 transition-all mb-4">
-            {isWorldPaused ? 'RESUME (SHIFT)' : 'PAUSE (SHIFT)'}
-          </button>
           <div className="text-white font-orbitron text-4xl font-black neon-text-blue">{distance}m</div>
+          <button onClick={onExit} className="mt-2 text-white/40 font-orbitron text-[10px] uppercase border border-white/10 px-2 py-1 rounded hover:text-white">Quit Game</button>
         </div>
       </div>
 
-      <div className="absolute bottom-8 right-8 flex gap-4 pointer-events-auto">
-         <button className="p-4 bg-black/50 border border-white/20 rounded-full text-white font-orbitron text-xs uppercase" onClick={onExit}>Quit</button>
+      {/* Bottom Control Buttons */}
+      <div className="absolute bottom-10 left-0 w-full px-8 flex justify-between items-end pointer-events-none">
+        {/* Bottom Left: Pause/Freeze Button */}
+        <button 
+          onPointerDown={(e) => { e.stopPropagation(); togglePause(); }}
+          className="pointer-events-auto w-24 h-24 bg-pink-500/20 border-2 border-pink-500 rounded-full flex flex-col items-center justify-center text-pink-500 shadow-[0_0_15px_rgba(236,72,153,0.3)] active:scale-95 transition-all"
+        >
+          <span className="font-orbitron font-black text-xs uppercase">{isWorldPaused ? 'RESUME' : 'FREEZE'}</span>
+          <span className="text-[8px] font-orbitron opacity-50">SHIFT</span>
+        </button>
+
+        {/* Bottom Right: Jump Button */}
+        <button 
+          onPointerDown={(e) => { e.stopPropagation(); jump(); }}
+          className="pointer-events-auto w-32 h-32 bg-cyan-500/20 border-2 border-cyan-500 rounded-full flex flex-col items-center justify-center text-cyan-400 shadow-[0_0_15px_rgba(0,255,255,0.3)] active:scale-95 transition-all"
+        >
+          <span className="font-orbitron font-black text-xl uppercase tracking-tighter">JUMP</span>
+          <span className="text-[10px] font-orbitron opacity-50">SPACE</span>
+        </button>
       </div>
+
     </div>
   );
 };

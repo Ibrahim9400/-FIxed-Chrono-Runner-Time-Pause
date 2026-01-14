@@ -55,7 +55,7 @@ const MainMenu: React.FC<MainMenuProps> = ({ stats, onStart, onOpenShop }) => {
           onClick={onOpenShop}
           className="bg-yellow-500/10 border border-yellow-500/50 text-yellow-500 font-orbitron font-bold text-lg py-3 rounded-2xl active:scale-95 transition-all flex items-center justify-center gap-2"
         >
-          <span className="w-3 h-3 bg-yellow-500 rounded-full" /> SKIN SHOP ({stats.coins})
+          <span className="w-3 h-3 bg-yellow-500 rounded-full" /> SHOP ({stats.coins})
         </button>
       </div>
 

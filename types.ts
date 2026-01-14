@@ -34,7 +34,7 @@ export interface Booster {
   name: string;
   description: string;
   price: number;
-  type: 'shield' | 'energy';
+  type: 'shield' | 'energy' | 'magnet';
 }
 
 export interface ObstacleType {
